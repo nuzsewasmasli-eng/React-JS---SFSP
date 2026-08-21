@@ -1,12 +1,15 @@
-import { useState, useMemo } from 'react';
-import { products } from './data/products';
+import { useState, useMemo, useEffect } from 'react';
+import { fetchProducts } from './data/products';
 import SearchBar from './components/SearchBar';
-import FilterPanel from './components/FilterPanel';
+import FilterPanel from './components/filterPanel';
 import ProductTable from './components/ProductTable';
 import Pagination from './components/Pagination';
 import './App.css';
 
 export default function App() {
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
   const [minPrice, setMinPrice] = useState(0);
@@ -15,6 +18,19 @@ export default function App() {
   const [sortBy, setSortBy] = useState({ field: 'nama', order: 'asc' });
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 5;
+
+  // Fetch products on mount
+  useEffect(() => {
+    fetchProducts().then(data => {
+      setProducts(data);
+      const maxHarga = Math.max(...data.map(p => p.harga));
+       setMaxPrice(maxHarga * 1.1);
+      setLoading(false);
+    }).catch(err => {
+      setError('Gagal load data produk');
+      setLoading(false);
+    });
+  }, []);
 
   // Filter dan Search
   const filteredProducts = useMemo(() => {
@@ -81,6 +97,34 @@ export default function App() {
   const handleSortChange = (field, order) => {
     setSortBy({ field, order });
   };
+
+  if (loading) {
+    return (
+      <div className="app-container">
+        <header className="app-header">
+          <h1>Toko Produk</h1>
+          <p>Cari dan filter produk favorit kamu</p>
+        </header>
+        <div style={{ textAlign: 'center', padding: '2rem' }}>
+          <p>Memuat data produk...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="app-container">
+        <header className="app-header">
+          <h1>Toko Produk</h1>
+          <p>Cari dan filter produk favorit kamu</p>
+        </header>
+        <div style={{ textAlign: 'center', padding: '2rem', color: 'red' }}>
+          <p>{error}</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="app-container">
